@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arena Trainer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="damage-vignette"></div>
+      <div id="heal-vignette"></div>
+
+      <div id="hud" class="hidden">
+        <div class="hud-top">
+          <div class="score-card player-card">
+            <span class="label">You</span>
+            <span id="player-score" class="score-num">0</span>
+          </div>
+          <div class="match-info">
+            <div class="target-label">First to 5</div>
+            <div id="match-timer" class="timer">00:00</div>
+          </div>
+          <div class="score-card bot-card">
+            <span id="bot-score" class="score-num">0</span>
+            <span class="label">Bot</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="mute-btn" class="hud-btn" title="Toggle Sound (M)">Sound On</button>
+          <button id="pause-btn" class="hud-btn" title="Pause (P / Esc)">Pause</button>
+        </div>
+
+        <div id="crosshair">
+          <div class="ch-line ch-top"></div>
+          <div class="ch-line ch-bottom"></div>
+          <div class="ch-line ch-left"></div>
+          <div class="ch-line ch-right"></div>
+          <div class="ch-dot"></div>
+          <div id="hit-marker" class="hit-marker">
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+
+        <div id="feed-banner" class="feed-banner hidden"></div>
+        <div id="pointer-hint" class="pointer-hint">Click to lock mouse aim</div>
+
+        <div class="hud-bottom-left">
+          <div class="stat-header">
+            <span>Health</span>
+            <span id="health-value">100</span>
+          </div>
+          <div class="bar-track">
+            <div id="health-bar" class="bar-fill health-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="hud-controls-hint">
+          <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Move</span>
+          <span><kbd>Mouse</kbd> Aim</span>
+          <span><kbd>Click</kbd> / <kbd>Space</kbd> Shoot</span>
+          <span><kbd>A</kbd><kbd>D</kbd> Strafe</span>
+        </div>
+
+        <div class="hud-bottom-right">
+          <div class="stat-header">
+            <span>Weapon</span>
+            <span id="ammo-value">Ready</span>
+          </div>
+          <div class="bar-track">
+            <div id="cooldown-bar" class="bar-fill energy-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="start-screen" class="overlay">
+        <div class="panel">
+          <div class="brand-row">
+            <div class="brand-mark">
+              <span class="brand-dot"></span>
+              <span class="brand-name">Arena Trainer</span>
+            </div>
+            <button id="open-history-btn" class="ghost-btn">Progress</button>
+          </div>
+
+          <h1>Duel Lab</h1>
+          <p class="subtitle">
+            Train aim, movement, and game sense against a live bot. Track every session and climb over time.
+          </p>
+
+          <div class="module-grid">
+            <div class="module-card">
+              <span class="module-title">Aim</span>
+              <span class="module-desc">Mouse look, headshots, crosshair placement</span>
+            </div>
+            <div class="module-card">
+              <span class="module-title">Movement</span>
+              <span class="module-desc">Strafe, counter-strafe, peek timing</span>
+            </div>
+            <div class="module-card">
+              <span class="module-title">Duel</span>
+              <span class="module-desc">1v1 first to 5 eliminations</span>
+            </div>
+            <div class="module-card">
+              <span class="module-title">Progress</span>
+              <span class="module-desc">Accuracy and headshot trends over time</span>
+            </div>
+          </div>
+
+          <div class="sens-row">
+            <div class="sens-header">
+              <span>Mouse sensitivity</span>
+              <span id="sens-value">0.70</span>
+            </div>
+            <input id="sens-slider" type="range" min="0.15" max="2.0" step="0.05" value="0.7" />
+          </div>
+
+          <div class="difficulty-row">
+            <span class="diff-label">Bot difficulty</span>
+            <div class="diff-buttons">
+              <button class="diff-btn" data-diff="easy">Easy</button>
+              <button class="diff-btn active" data-diff="normal">Medium</button>
+              <button class="diff-btn" data-diff="hard">Hard</button>
+            </div>
+          </div>
+
+          <button id="start-btn" class="primary-btn">Start training</button>
+          <div class="start-hint">Space or Enter also starts</div>
+        </div>
+      </div>
+
+      <div id="history-screen" class="overlay hidden">
+        <div class="panel wide">
+          <div class="brand-row">
+            <div class="brand-mark">
+              <span class="brand-dot"></span>
+              <span class="brand-name">Progress</span>
+            </div>
+            <button id="clear-history-btn" class="ghost-btn danger">Clear</button>
+          </div>
+          <h2>Match history</h2>
+          <p class="subtitle">See how your aim improves across recent sessions.</p>
+
+          <div class="summary-strip">
+            <div class="summary-item">
+              <span class="stat-lbl">Matches</span>
+              <span id="hist-total" class="stat-val">0</span>
+            </div>
+            <div class="summary-item">
+              <span class="stat-lbl">Win rate</span>
+              <span id="hist-winrate" class="stat-val">0%</span>
+            </div>
+            <div class="summary-item">
+              <span class="stat-lbl">Avg accuracy</span>
+              <span id="hist-avg-acc" class="stat-val">0%</span>
+            </div>
+            <div class="summary-item">
+              <span class="stat-lbl">Avg headshot %</span>
+              <span id="hist-avg-hs" class="stat-val">0%</span>
+            </div>
+          </div>
+
+          <div class="graph-card">
+            <div class="graph-header">
+              <span>Last 20 matches</span>
+              <div class="legend">
+                <span><i class="dot acc"></i> Accuracy</span>
+                <span><i class="dot hs"></i> Headshot %</span>
+              </div>
+            </div>
+            <svg id="progress-svg" class="progress-svg" role="img" aria-label="Accuracy and headshot progress chart"></svg>
+          </div>
+
+          <div class="history-table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Result</th>
+                  <th>Score</th>
+                  <th>Difficulty</th>
+                  <th>Accuracy</th>
+                  <th>HS %</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+
+          <button id="close-history-btn" class="secondary-btn">Back</button>
+        </div>
+      </div>
+
+      <div id="pause-screen" class="overlay hidden">
+        <div class="panel compact">
+          <h2>Paused</h2>
+          <p class="subtitle">Tweak sensitivity, then jump back in.</p>
+          <div class="sens-row">
+            <div class="sens-header">
+              <span>Mouse sensitivity</span>
+              <span id="pause-sens-value">0.70</span>
+            </div>
+            <input id="pause-sens-slider" type="range" min="0.15" max="2.0" step="0.05" value="0.7" />
+          </div>
+          <div class="btn-stack">
+            <button id="resume-btn" class="primary-btn">Resume</button>
+            <button id="restart-btn" class="secondary-btn">Restart session</button>
+            <button id="quit-btn" class="secondary-btn">Main menu</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="end-screen" class="overlay hidden">
+        <div class="panel">
+          <div class="brand-row">
+            <span id="end-badge" class="brand-tag">Session complete</span>
+          </div>
+          <h1 id="end-title">Victory</h1>
+          <p id="end-subtitle" class="subtitle">Session saved to your progress history.</p>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-lbl">Final score</span>
+              <span id="stat-score" class="stat-val">5 - 2</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-lbl">Accuracy</span>
+              <span id="stat-accuracy" class="stat-val">42%</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-lbl">Headshot %</span>
+              <span id="stat-hs" class="stat-val">0%</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-lbl">Match time</span>
+              <span id="stat-time" class="stat-val">01:18</span>
+            </div>
+          </div>
+
+          <div class="btn-stack">
+            <button id="play-again-btn" class="primary-btn">Play again</button>
+            <button id="end-history-btn" class="secondary-btn">View progress graph</button>
+            <button id="menu-btn" class="secondary-btn">Main menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
